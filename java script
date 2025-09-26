@@ -1,0 +1,633 @@
+/**
+ * ================================
+ * THE BROKEN CROWN - JAVASCRIPT
+ * Sistema completo de interactividad
+ * ================================
+ */
+
+// ================================
+// VARIABLES GLOBALES
+// ================================
+
+let isScrolling = false;
+let currentSection = 0;
+const sections = ['home', 'story', 'features', 'map', 'character'];
+
+// ================================
+// NAVEGACIÓN Y SCROLL
+// ================================
+
+/**
+ * Manejo del cambio de apariencia de la navegación al hacer scroll
+ */
+function handleNavbarScroll() {
+    const navbar = document.getElementById('navbar');
+    const scrollY = window.scrollY;
+    
+    if (scrollY > 100) {
+        navbar.classList.add('scrolled');
+    } else {
+        navbar.classList.remove('scrolled');
+    }
+    
+    // Agregar efecto de paralaje sutil al navbar
+    navbar.style.transform = `translateY(${scrollY * 0.1}px)`;
+}
+
+/**
+ * Scroll suave mejorado con easing personalizado
+ */
+function setupSmoothScrolling() {
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener('click', function (e) {
+            e.preventDefault();
+            
+            const targetId = this.getAttribute('href');
+            const target = document.querySelector(targetId);
+            
+            if (target) {
+                // Calcular posición considerando la altura del navbar
+                const navbarHeight = document.getElementById('navbar').offsetHeight;
+                const targetPosition = target.offsetTop - navbarHeight;
+                
+                // Scroll suave con easing personalizado
+                smoothScrollTo(targetPosition, 1000);
+                
+                // Actualizar estado activo en navegación
+                updateActiveNavLink(targetId);
+            }
+        });
+    });
+}
+
+/**
+ * Función de scroll suave con easing personalizado
+ */
+function smoothScrollTo(targetPosition, duration) {
+    const startPosition = window.pageYOffset;
+    const distance = targetPosition - startPosition;
+    let startTime = null;
+    
+    function easeInOutCubic(t) {
+        return t < 0.5 ? 4 * t * t * t : (t - 1) * (2 * t - 2) * (2 * t - 2) + 1;
+    }
+    
+    function animation(currentTime) {
+        if (startTime === null) startTime = currentTime;
+        const timeElapsed = currentTime - startTime;
+        const progress = Math.min(timeElapsed / duration, 1);
+        const ease = easeInOutCubic(progress);
+        
+        window.scrollTo(0, startPosition + (distance * ease));
+        
+        if (timeElapsed < duration) {
+            requestAnimationFrame(animation);
+        }
+    }
+    
+    requestAnimationFrame(animation);
+}
+
+/**
+ * Actualizar enlace activo en la navegación
+ */
+function updateActiveNavLink(targetId) {
+    document.querySelectorAll('.nav-btn').forEach(link => {
+        link.classList.remove('active');
+    });
+    
+    const activeLink = document.querySelector(`a[href="${targetId}"]`);
+    if (activeLink) {
+        activeLink.classList.add('active');
+    }
+}
+
+// ================================
+// ANIMACIONES DE SCROLL
+// ================================
+
+/**
+ * Manejo de animaciones al hacer scroll
+ */
+function handleScrollAnimations() {
+    const elements = document.querySelectorAll('.fade-in');
+    const triggerBottom = window.innerHeight * 0.8;
+    
+    elements.forEach(element => {
+        const elementTop = element.getBoundingClientRect().top;
+        
+        if (elementTop < triggerBottom) {
+            element.classList.add('visible');
+        } else {
+            // Opcional: remover clase para repetir animación
+            // element.classList.remove('visible');
+        }
+    });
+}
+
+/**
+ * Detectar sección actual basada en scroll
+ */
+function updateCurrentSection() {
+    const scrollPosition = window.scrollY + window.innerHeight / 2;
+    
+    sections.forEach((sectionId, index) => {
+        const section = document.getElementById(sectionId);
+        if (section) {
+            const sectionTop = section.offsetTop;
+            const sectionBottom = sectionTop + section.offsetHeight;
+            
+            if (scrollPosition >= sectionTop && scrollPosition < sectionBottom) {
+                currentSection = index;
+                updateActiveNavLink(`#${sectionId}`);
+            }
+        }
+    });
+}
+
+// ================================
+// EFECTOS VISUALES AVANZADOS
+// ================================
+
+/**
+ * Efecto de paralaje para elementos del header
+ */
+function handleParallaxEffects() {
+    const scrolled = window.pageYOffset;
+    const header = document.querySelector('header');
+    const title = document.querySelector('.main-title');
+    const subtitle = document.querySelector('.subtitle');
+    
+    if (header && scrolled < window.innerHeight) {
+        // Paralaje del fondo del header
+        header.style.transform = `translateY(${scrolled * 0.5}px)`;
+        
+        // Paralaje del título y subtítulo
+        if (title) {
+            title.style.transform = `translateY(${scrolled * 0.3}px)`;
+        }
+        if (subtitle) {
+            subtitle.style.transform = `translateY(${scrolled * 0.4}px)`;
+        }
+    }
+}
+
+/**
+ * Efectos dinámicos para las tarjetas de características
+ */
+function setupFeatureCardEffects() {
+    const cards = document.querySelectorAll('.feature-card');
+    
+    cards.forEach(card => {
+        // Efecto de inclinación 3D al hover
+        card.addEventListener('mouseenter', function(e) {
+            this.style.transform = 'translateY(-10px) scale(1.02) perspective(1000px) rotateX(5deg)';
+        });
+        
+        card.addEventListener('mouseleave', function(e) {
+            this.style.transform = 'translateY(0) scale(1) perspective(1000px) rotateX(0deg)';
+        });
+        
+        // Efecto de seguimiento del mouse
+        card.addEventListener('mousemove', function(e) {
+            const rect = this.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            const centerX = rect.width / 2;
+            const centerY = rect.height / 2;
+            
+            const rotateX = (y - centerY) / 10;
+            const rotateY = (centerX - x) / 10;
+            
+            this.style.transform = `translateY(-10px) scale(1.02) perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+        });
+    });
+}
+
+/**
+ * Animación del personaje principal
+ */
+function setupCharacterAnimations() {
+    const characterImage = document.querySelector('.character-image');
+    const characterStats = document.querySelectorAll('.stat');
+    
+    // Animación al hacer visible la sección del personaje
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                // Animar estadísticas con delay progresivo
+                characterStats.forEach((stat, index) => {
+                    setTimeout(() => {
+                        stat.style.animation = `slideInLeft 0.6s ease-out forwards`;
+                        stat.style.opacity = '1';
+                    }, index * 150);
+                });
+                
+                // Efecto especial para la imagen del personaje
+                if (characterImage) {
+                    setTimeout(() => {
+                        characterImage.style.animation = 'characterAppear 1s ease-out forwards';
+                    }, 500);
+                }
+            }
+        });
+    }, { threshold: 0.3 });
+    
+    const characterSection = document.getElementById('character');
+    if (characterSection) {
+        observer.observe(characterSection);
+    }
+}
+
+// ================================
+// EFECTOS DE AUDIO Y AMBIENTE
+// ================================
+
+/**
+ * Reproducir sonidos de ambiente (opcional)
+ */
+function setupAmbientSounds() {
+    // Sonido al hacer hover en botones importantes
+    const importantButtons = document.querySelectorAll('.cta-button, .nav-btn');
+    
+    importantButtons.forEach(button => {
+        button.addEventListener('mouseenter', () => {
+            // Aquí podrías agregar un sonido sutil
+            playHoverSound();
+        });
+    });
+}
+
+function playHoverSound() {
+    // Crear un sonido simple usando Web Audio API
+    try {
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        
+        oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+        oscillator.frequency.exponentialRampToValueAtTime(400, audioContext.currentTime + 0.1);
+        
+        gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+        gainNode.gain.linearRampToValueAtTime(0.1, audioContext.currentTime + 0.01);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.1);
+        
+        oscillator.start(audioContext.currentTime);
+        oscillator.stop(audioContext.currentTime + 0.1);
+    } catch (error) {
+        // Silenciar errores de audio si no es compatible
+    }
+}
+
+// ================================
+// SISTEMA DE PARTÍCULAS
+// ================================
+
+/**
+ * Sistema de partículas mágicas para el fondo
+ */
+class MagicalParticles {
+    constructor() {
+        this.particles = [];
+        this.canvas = null;
+        this.ctx = null;
+        this.init();
+    }
+    
+    init() {
+        // Crear canvas para partículas
+        this.canvas = document.createElement('canvas');
+        this.canvas.style.position = 'fixed';
+        this.canvas.style.top = '0';
+        this.canvas.style.left = '0';
+        this.canvas.style.width = '100%';
+        this.canvas.style.height = '100%';
+        this.canvas.style.pointerEvents = 'none';
+        this.canvas.style.zIndex = '1';
+        this.canvas.style.opacity = '0.6';
+        
+        document.body.appendChild(this.canvas);
+        
+        this.ctx = this.canvas.getContext('2d');
+        this.resize();
+        
+        // Crear partículas iniciales
+        for (let i = 0; i < 50; i++) {
+            this.particles.push(this.createParticle());
+        }
+        
+        this.animate();
+        
+        window.addEventListener('resize', () => this.resize());
+    }
+    
+    createParticle() {
+        return {
+            x: Math.random() * this.canvas.width,
+            y: Math.random() * this.canvas.height,
+            size: Math.random() * 3 + 1,
+            speedX: (Math.random() - 0.5) * 0.5,
+            speedY: (Math.random() - 0.5) * 0.5,
+            opacity: Math.random() * 0.5 + 0.2,
+            color: `hsl(${Math.random() * 60 + 30}, 70%, 60%)` // Tonos dorados
+        };
+    }
+    
+    resize() {
+        this.canvas.width = window.innerWidth;
+        this.canvas.height = window.innerHeight;
+    }
+    
+    animate() {
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        
+        this.particles.forEach(particle => {
+            // Actualizar posición
+            particle.x += particle.speedX;
+            particle.y += particle.speedY;
+            
+            // Rebotar en los bordes
+            if (particle.x < 0 || particle.x > this.canvas.width) {
+                particle.speedX *= -1;
+            }
+            if (particle.y < 0 || particle.y > this.canvas.height) {
+                particle.speedY *= -1;
+            }
+            
+            // Dibujar partícula
+            this.ctx.beginPath();
+            this.ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+            this.ctx.fillStyle = particle.color;
+            this.ctx.globalAlpha = particle.opacity;
+            this.ctx.fill();
+        });
+        
+        requestAnimationFrame(() => this.animate());
+    }
+}
+
+// ================================
+// CONTROLES DE TECLADO
+// ================================
+
+/**
+ * Navegación con teclado
+ */
+function setupKeyboardControls() {
+    document.addEventListener('keydown', (e) => {
+        switch(e.key) {
+            case 'ArrowUp':
+            case 'w':
+            case 'W':
+                e.preventDefault();
+                navigateToSection(currentSection - 1);
+                break;
+            case 'ArrowDown':
+            case 's':
+            case 'S':
+                e.preventDefault();
+                navigateToSection(currentSection + 1);
+                break;
+            case 'Home':
+                e.preventDefault();
+                navigateToSection(0);
+                break;
+            case 'End':
+                e.preventDefault();
+                navigateToSection(sections.length - 1);
+                break;
+        }
+    });
+}
+
+function navigateToSection(index) {
+    if (index >= 0 && index < sections.length) {
+        const target = document.getElementById(sections[index]);
+        if (target) {
+            const navbarHeight = document.getElementById('navbar').offsetHeight;
+            const targetPosition = target.offsetTop - navbarHeight;
+            smoothScrollTo(targetPosition, 800);
+        }
+    }
+}
+
+// ================================
+// LOADING Y PERFORMANCE
+// ================================
+
+/**
+ * Screen de carga mejorado
+ */
+function setupLoadingScreen() {
+    const loadingScreen = document.createElement('div');
+    loadingScreen.id = 'loading-screen';
+    loadingScreen.innerHTML = `
+        <div class="loading-content">
+            <div class="crown-loader">👑</div>
+            <h2>Cargando The Broken Crown...</h2>
+            <div class="loading-bar">
+                <div class="loading-progress"></div>
+            </div>
+        </div>
+    `;
+    
+    // Estilos del loading screen
+    loadingScreen.style.cssText = `
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(135deg, #0a0a0a, #1a1a2e);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 9999;
+        transition: opacity 0.5s ease;
+    `;
+    
+    document.body.appendChild(loadingScreen);
+    
+    // Simular carga progresiva
+    const progressBar = loadingScreen.querySelector('.loading-progress');
+    let progress = 0;
+    
+    const loadingInterval = setInterval(() => {
+        progress += Math.random() * 15;
+        if (progress > 100) progress = 100;
+        
+        progressBar.style.width = progress + '%';
+        
+        if (progress >= 100) {
+            clearInterval(loadingInterval);
+            setTimeout(() => {
+                loadingScreen.style.opacity = '0';
+                setTimeout(() => {
+                    document.body.removeChild(loadingScreen);
+                }, 500);
+            }, 500);
+        }
+    }, 100);
+}
+
+// ================================
+// OPTIMIZACIÓN Y PERFORMANCE
+// ================================
+
+/**
+ * Throttle para optimizar eventos de scroll
+ */
+function throttle(func, wait) {
+    let timeout;
+    return function executedFunction(...args) {
+        const later = () => {
+            clearTimeout(timeout);
+            func(...args);
+        };
+        clearTimeout(timeout);
+        timeout = setTimeout(later, wait);
+    };
+}
+
+/**
+ * Lazy loading para imágenes
+ */
+function setupLazyLoading() {
+    const images = document.querySelectorAll('img[data-src]');
+    
+    const imageObserver = new IntersectionObserver((entries, observer) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const img = entry.target;
+                img.src = img.dataset.src;
+                img.removeAttribute('data-src');
+                imageObserver.unobserve(img);
+            }
+        });
+    });
+    
+    images.forEach(img => imageObserver.observe(img));
+}
+
+// ================================
+// INICIALIZACIÓN PRINCIPAL
+// ================================
+
+/**
+ * Función principal de inicialización
+ */
+function initializeGame() {
+    console.log('🎮 Inicializando The Broken Crown...');
+    
+    // Configurar loading screen
+    setupLoadingScreen();
+    
+    // Esperar a que el DOM esté completamente cargado
+    document.addEventListener('DOMContentLoaded', () => {
+        // Configurar eventos de scroll optimizados
+        const throttledScrollHandler = throttle(() => {
+            handleNavbarScroll();
+            handleScrollAnimations();
+            updateCurrentSection();
+            handleParallaxEffects();
+        }, 10);
+        
+        window.addEventListener('scroll', throttledScrollHandler);
+        
+        // Configurar navegación y controles
+        setupSmoothScrolling();
+        setupKeyboardControls();
+        
+        // Configurar efectos visuales
+        setupFeatureCardEffects();
+        setupCharacterAnimations();
+        setupAmbientSounds();
+        setupLazyLoading();
+        
+        // Inicializar sistema de partículas
+        new MagicalParticles();
+        
+        // Ejecutar funciones iniciales
+        handleScrollAnimations();
+        updateCurrentSection();
+        
+        // Agregar estilos CSS dinámicos
+        addDynamicStyles();
+        
+        console.log('✨ The Broken Crown inicializado correctamente!');
+    });
+}
+
+/**
+ * Agregar estilos CSS dinámicos para las animaciones
+ */
+function addDynamicStyles() {
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        @keyframes characterAppear {
+            from {
+                opacity: 0.7;
+                transform: scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+        
+        .loading-content {
+            text-align: center;
+            color: white;
+        }
+        
+        .crown-loader {
+            font-size: 4rem;
+            animation: pulse 1.5s infinite;
+            margin-bottom: 1rem;
+        }
+        
+        .loading-bar {
+            width: 300px;
+            height: 4px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 2px;
+            overflow: hidden;
+            margin: 1rem auto;
+        }
+        
+        .loading-progress {
+            height: 100%;
+            background: linear-gradient(45deg, #ffd700, #dc143c);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        
+        .nav-btn.active {
+            background: linear-gradient(45deg, rgba(255, 215, 0, 0.3), rgba(220, 20, 60, 0.3));
+            color: white;
+            transform: translateY(-2px);
+        }
+    `;
+    document.head.appendChild(style);
+}
+
+// ================================
+// EJECUTAR INICIALIZACIÓN
+// ================================
+
+initializeGame();
